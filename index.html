@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>放物線と線分の通過領域</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f0f0f0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #2196F3;
+            color: white;
+            padding: 8px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 16px;
+            font-weight: normal;
+        }
+        
+        .formula {
+            font-size: 14px;
+            margin-top: 4px;
+            opacity: 0.9;
+        }
+        
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: white;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            touch-action: none;
+            min-height: 0; /* flexboxのバグ対策 */
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .info-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(33, 150, 243, 0.9);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .controls-panel {
+            background: white;
+            border-top: 1px solid #ddd;
+            padding: 10px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            flex-shrink: 0; /* 高さを固定 */
+        }
+        
+        .slider-group {
+            margin-bottom: 10px;
+        }
+        
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .slider-label span {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .t-value {
+            background: #4CAF50;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 16px;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 40px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        
+        input[type="range"]::-webkit-slider-track {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 32px;
+            height: 32px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+            margin-top: -12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .btn-play {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-play:active {
+            background: #388E3C;
+        }
+        
+        .btn-clear {
+            background: #ff5252;
+            color: white;
+        }
+        
+        .btn-clear:active {
+            background: #d32f2f;
+        }
+        
+        .options-toggle {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .option-chip {
+            background: #e0e0e0;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .option-chip.active {
+            background: #2196F3;
+            color: white;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .speed-buttons {
+            display: flex;
+            gap: 4px;
+        }
+        
+        .speed-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        
+        .speed-btn:active {
+            background: #f0f0f0;
+        }
+        
+        .speed-value {
+            min-width: 40px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        @media (min-width: 768px) {
+            .header h1 {
+                font-size: 20px;
+            }
+            
+            .formula {
+                font-size: 16px;
+            }
+            
+            .controls-panel {
+                padding: 16px;
+            }
+            
+            button {
+                padding: 12px;
+                font-size: 16px;
+            }
+        }
+        
+        @media (max-height: 600px) {
+            .header {
+                padding: 6px;
+            }
+            
+            .header h1 {
+                font-size: 14px;
+            }
+            
+            .formula {
+                font-size: 12px;
+                margin-top: 2px;
+            }
+            
+            .controls-panel {
+                padding: 6px;
+            }
+            
+            .slider-group {
+                margin-bottom: 6px;
+            }
+            
+            button {
+                padding: 6px;
+                font-size: 13px;
+            }
+            
+            .option-chip {
+                padding: 4px 10px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>放物線と線分の通過領域</h1>
+        <div class="formula">y = x² - x - 2|x - 1|</div>
+    </div>
+    
+    <div class="main-container">
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="info-badge" id="infoBadge">t = -2.00</div>
+        </div>
+        
+        <div class="controls-panel">
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span>パラメータ t</span>
+                    <div class="t-value" id="tValue">-2.00</div>
+                </div>
+                <input type="range" id="tSlider" min="-2" max="1" step="0.01" value="-2">
+            </div>
+            
+            <div class="button-group">
+                <button id="playBtn" class="btn-play">▶ 再生</button>
+                <button id="clearBtn" class="btn-clear">クリア</button>
+            </div>
+            
+            <div class="speed-control">
+                <span>速度:</span>
+                <div class="speed-buttons">
+                    <button class="speed-btn" id="speedDown">−</button>
+                    <span class="speed-value" id="speedValue">2x</span>
+                    <button class="speed-btn" id="speedUp">+</button>
+                </div>
+            </div>
+            
+            <div class="options-toggle">
+                <div class="option-chip active" data-option="showRegion">通過領域</div>
+                <div class="option-chip active" data-option="showGrid">グリッド</div>
+                <div class="option-chip active" data-option="showPoints">点P,Q</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // State
+        let scale = 40;
+        let offsetX = 0;
+        let offsetY = 0;
+        let isAnimating = false;
+        let animationId = null;
+        let animationT = -2;
+        let animationSpeed = 2;
+        let isDrawingRegion = true;
+        const regionPoints = [];
+        
+        // Display options
+        const displayOptions = {
+            showRegion: true,
+            showGrid: true,
+            showPoints: true
+        };
+        
+        // Touch handling
+        let touches = [];
+        let lastDistance = 0;
+        
+        // Initialize canvas
+        function initCanvas() {
+            const container = canvas.parentElement;
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            
+            // キャンバスの実際のサイズを設定
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            
+            // CSSサイズを設定
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = rect.height + 'px';
+            
+            // 高解像度ディスプレイ対応
+            ctx.scale(dpr, dpr);
+            
+            // Set initial offset to center
+            offsetX = rect.width / 2;
+            offsetY = rect.height / 2;
+            
+            // Adjust scale for mobile
+            if (rect.width < 400) {
+                scale = 35;
+            } else {
+                scale = 45;
+            }
+            
+            draw();
+        }
+        
+        // Function definition
+        function f(x) {
+            if (x < 1) {
+                return x * x + x - 2;
+            } else {
+                return x * x - 3 * x + 2;
+            }
+        }
+        
+        // Coordinate conversion
+        function toScreenX(x) {
+            return offsetX + x * scale;
+        }
+        
+        function toScreenY(y) {
+            return offsetY - y * scale;
+        }
+        
+        // Drawing functions
+        function drawGrid() {
+            if (!displayOptions.showGrid) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+            
+            // Simple grid
+            const gridSize = scale;
+            
+            for (let x = 0; x < rect.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, rect.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y < rect.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(rect.width, y);
+                ctx.stroke();
+            }
+        }
+        
+        function drawAxes() {
+            const rect = canvas.getBoundingClientRect();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            
+            // X-axis
+            ctx.beginPath();
+            ctx.moveTo(0, offsetY);
+            ctx.lineTo(rect.width, offsetY);
+            ctx.stroke();
+            
+            // Y-axis
+            ctx.beginPath();
+            ctx.moveTo(offsetX, 0);
+            ctx.lineTo(offsetX, rect.height);
+            ctx.stroke();
+            
+            // Simple labels
+            ctx.fillStyle = '#333';
+            ctx.font = '12px Arial';
+            ctx.fillText('O', offsetX + 5, offsetY - 5);
+        }
+        
+        function drawParabola() {
+            const rect = canvas.getBoundingClientRect();
+            ctx.strokeStyle = '#2196F3';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath();
+            let firstPoint = true;
+            
+            for (let screenX = 0; screenX <= rect.width; screenX += 2) {
+                const x = (screenX - offsetX) / scale;
+                const y = f(x);
+                const screenY = toScreenY(y);
+                
+                if (firstPoint) {
+                    ctx.moveTo(screenX, screenY);
+                    firstPoint = false;
+                } else {
+                    ctx.lineTo(screenX, screenY);
+                }
+            }
+            
+            ctx.stroke();
+        }
+        
+        function drawLineSegment(t) {
+            const p = { x: t, y: f(t) };
+            const q = { x: t + 3, y: f(t + 3) };
+            
+            // Update info
+            document.getElementById('infoBadge').textContent = `t = ${t.toFixed(2)}`;
+            document.getElementById('tValue').textContent = t.toFixed(2);
+            
+            // Draw line segment
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(toScreenX(p.x), toScreenY(p.y));
+            ctx.lineTo(toScreenX(q.x), toScreenY(q.y));
+            ctx.stroke();
+            
+            // Draw points
+            if (displayOptions.showPoints) {
+                // Point P
+                ctx.fillStyle = '#f44336';
+                ctx.beginPath();
+                ctx.arc(toScreenX(p.x), toScreenY(p.y), 8, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Point Q
+                ctx.fillStyle = '#ff9800';
+                ctx.beginPath();
+                ctx.arc(toScreenX(q.x), toScreenY(q.y), 8, 0, 2 * Math.PI);
+                ctx.fill();
+                
+                // Labels
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText('P', toScreenX(p.x) + 10, toScreenY(p.y) - 10);
+                ctx.fillText('Q', toScreenX(q.x) + 10, toScreenY(q.y) - 10);
+            }
+            
+            // Store region points
+            if (isDrawingRegion) {
+                const numSamples = 10;
+                for (let i = 0; i <= numSamples; i++) {
+                    const s = i / numSamples;
+                    const x = p.x * (1 - s) + q.x * s;
+                    const y = p.y * (1 - s) + q.y * s;
+                    regionPoints.push({ x, y });
+                }
+            }
+        }
+        
+        function drawRegion() {
+            if (!displayOptions.showRegion || regionPoints.length < 2) return;
+            
+            ctx.fillStyle = 'rgba(255, 193, 7, 0.3)';
+            
+            for (const point of regionPoints) {
+                ctx.beginPath();
+                ctx.arc(toScreenX(point.x), toScreenY(point.y), 2, 0, 2 * Math.PI);
+                ctx.fill();
+            }
+        }
+        
+        function draw() {
+            const rect = canvas.getBoundingClientRect();
+            ctx.clearRect(0, 0, rect.width, rect.height);
+            
+            drawGrid();
+            drawAxes();
+            drawRegion();
+            drawParabola();
+            
+            const t = parseFloat(document.getElementById('tSlider').value);
+            drawLineSegment(t);
+        }
+        
+        // Animation
+        function animate() {
+            if (!isAnimating) return;
+            
+            animationT += 0.01 * animationSpeed;
+            if (animationT > 1) {
+                animationT = -2;
+            }
+            
+            document.getElementById('tSlider').value = animationT;
+            draw();
+            
+            animationId = requestAnimationFrame(animate);
+        }
+        
+        // Event handlers
+        document.getElementById('tSlider').addEventListener('input', (e) => {
+            draw();
+        });
+        
+        document.getElementById('playBtn').addEventListener('click', () => {
+            if (isAnimating) {
+                isAnimating = false;
+                document.getElementById('playBtn').textContent = '▶ 再生';
+                cancelAnimationFrame(animationId);
+            } else {
+                isAnimating = true;
+                document.getElementById('playBtn').textContent = '■ 停止';
+                animate();
+            }
+        });
+        
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            regionPoints.length = 0;
+            draw();
+        });
+        
+        // Speed controls
+        document.getElementById('speedDown').addEventListener('click', () => {
+            animationSpeed = Math.max(0.5, animationSpeed - 0.5);
+            document.getElementById('speedValue').textContent = animationSpeed + 'x';
+        });
+        
+        document.getElementById('speedUp').addEventListener('click', () => {
+            animationSpeed = Math.min(5, animationSpeed + 0.5);
+            document.getElementById('speedValue').textContent = animationSpeed + 'x';
+        });
+        
+        // Option chips
+        document.querySelectorAll('.option-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const option = chip.dataset.option;
+                displayOptions[option] = !displayOptions[option];
+                chip.classList.toggle('active');
+                draw();
+            });
+        });
+        
+        // Touch handling
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            touches = Array.from(e.touches);
+            
+            if (touches.length === 2) {
+                const dx = touches[1].clientX - touches[0].clientX;
+                const dy = touches[1].clientY - touches[0].clientY;
+                lastDistance = Math.sqrt(dx * dx + dy * dy);
+            }
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const newTouches = Array.from(e.touches);
+            
+            if (newTouches.length === 1 && touches.length === 1) {
+                // Pan
+                const dx = newTouches[0].clientX - touches[0].clientX;
+                const dy = newTouches[0].clientY - touches[0].clientY;
+                offsetX += dx;
+                offsetY += dy;
+                draw();
+            } else if (newTouches.length === 2 && touches.length === 2) {
+                // Zoom
+                const dx = newTouches[1].clientX - newTouches[0].clientX;
+                const dy = newTouches[1].clientY - newTouches[0].clientY;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (lastDistance > 0) {
+                    const scaleFactor = distance / lastDistance;
+                    scale *= scaleFactor;
+                    scale = Math.max(20, Math.min(100, scale));
+                    draw();
+                }
+                
+                lastDistance = distance;
+            }
+            
+            touches = newTouches;
+        });
+        
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touches = Array.from(e.touches);
+        });
+        
+        // Mouse handling for desktop
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            canvas.style.cursor = 'grabbing';
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                offsetX += e.clientX - dragStartX;
+                offsetY += e.clientY - dragStartY;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                draw();
+            }
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            isDragging = false;
+            canvas.style.cursor = 'grab';
+        });
+        
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const scaleFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            scale *= scaleFactor;
+            scale = Math.max(20, Math.min(100, scale));
+            draw();
+        });
+        
+        // Initialize
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        
+        // Prevent bounce on iOS
+        document.body.addEventListener('touchmove', (e) => {
+            if (e.target === canvas) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
